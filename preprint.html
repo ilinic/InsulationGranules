@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Shape and Size Optimization of Loose-Fill Hollow Plastic Insulation Granules via GPU DEM</title>
+  <style>
+    @page { size: A4; margin: 16mm 16mm 18mm 16mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+      color: #1e293b;
+      line-height: 1.48;
+      font-size: 10.2pt;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 0;
+    }
+    h1 { font-size: 16.5pt; line-height: 1.25; margin: 0 0 6px 0; color: #0f172a; }
+    .meta { font-size: 9.5pt; color: #475569; margin-bottom: 14px; border-bottom: 1.5px solid #cbd5e1; padding-bottom: 10px; }
+    h2 { font-size: 12pt; margin: 16px 0 6px 0; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 3px; }
+    h3 { font-size: 10.5pt; margin: 12px 0 4px 0; color: #1e293b; }
+    p { margin: 0 0 8px 0; text-align: justify; }
+    .abstract {
+      background: #f8fafc;
+      border-left: 3px solid #2563eb;
+      padding: 9px 12px;
+      margin: 10px 0 14px 0;
+      font-size: 9.6pt;
+    }
+    .eq {
+      text-align: center;
+      font-family: "Cambria Math", "Times New Roman", serif;
+      font-size: 11pt;
+      margin: 8px 0;
+      padding: 6px;
+      background: #f8fafc;
+      border-radius: 4px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 12px 0;
+      font-size: 9.2pt;
+    }
+    th, td { padding: 5px 7px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    th { background: #f1f5f9; font-weight: 600; color: #0f172a; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr.highlight { background: #eff6ff; font-weight: 600; }
+    .fig {
+      margin: 12px 0 14px 0;
+      padding: 10px;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      background: #ffffff;
+      page-break-inside: avoid;
+    }
+    .fig-cap { font-size: 8.8pt; color: #475569; margin-top: 6px; }
+    ul, ol { margin: 4px 0 8px 18px; padding: 0; }
+    li { margin-bottom: 3px; }
+    .refs { font-size: 9pt; color: #334155; }
+    .box-spec {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin: 10px 0;
+      page-break-inside: avoid;
+    }
+  </style>
+</head>
+<body>
+  <h1>Shape and Size Optimization of Loose-Fill Hollow Plastic Insulation Granules via GPU Discrete Element Method</h1>
+  <div class="meta">
+    <strong>Author:</strong> Artem Mouraviev &nbsp;|&nbsp;
+    <strong>Date:</strong> December 2, 2026 &nbsp;|&nbsp;
+    <strong>Code &amp; STL:</strong> https://github.com/ilinic/InsulationGranules
+  </div>
+
+  <div class="abstract">
+    <strong>Abstract.</strong> Loose-fill hollow plastic granules are a promising recyclable thermal insulation material for wall cavities, where thermal performance and material cost depend on a trade-off between outer packing fraction (&phi;) and shell surface-to-volume ratio (S/V). Using GPU-accelerated Discrete Element Method simulations (<strong>BlazeDEM</strong>, developed by <strong>Nicolin Govender</strong>) of gravitational pouring into a 1.0 &times; 1.0125 &times; 0.2 m wall cavity (&mu; = 0.5, COR = 0.5), we evaluated 13 convex candidate shapes—including Platonic solids (tetrahedron, cube, octahedron, dodecahedron, icosahedron), spheres, and oblate/prolate/triaxial ellipsoids—followed by a high-count (45,000 particles) refinement and a particle-size sweep (d<sub>eq</sub> &approx; 12.9–69.4 mm). Regular tetrahedra yielded the lowest random-pour packing fraction (&phi;<sub>plateau</sub> = 0.5479) due to edge/vertex jamming under realistic plastic friction. Smooth oblate ellipsoids with axis ratio 1 : 1 : 0.60 achieved the highest packing fraction (&phi;<sub>plateau</sub> = 0.6327, &phi;<sub>max</sub> = 0.6389 at 45,000 particles, outperforming the 56,389-sphere reference &phi;<sub>plateau</sub> = 0.6283) with lower surface-to-volume ratio (S/V = 653.6 m<sup>&minus;1</sup> vs. 776.4 m<sup>&minus;1</sup>). A size sweep in the 200 mm cavity shows packing stays high down to d<sub>eq</sub> = 25.8 mm (&phi;<sub>plateau</sub> = 0.6095) before wall effects cause a steep drop (&phi;<sub>plateau</sub> = 0.5102 at d<sub>eq</sub> = 69.4 mm). Balancing packing density, polymer consumption, and pore-scale natural convection suppression, we select an <strong>oblate ellipsoid (1 : 1 : 0.60) with d<sub>eq</sub> = 19.0 mm</strong> (D<sub>xy</sub> = 22.58 mm, H<sub>z</sub> = 13.55 mm) as the final recommended granule.
+  </div>
+
+  <h2>1. Introduction &amp; Methodology</h2>
+  <p>
+    Hollow closed-shell granules made from recycled plastic can be poured into standard 200 mm building wall cavities. For a thin uniform shell of thickness <em>t</em>, the polymer volume fraction per unit wall volume is approximately:
+  </p>
+  <div class="eq">
+    V<sub>plastic</sub> / V<sub>wall</sub> &approx; &phi; &middot; (S / V) &middot; t
+  </div>
+  <p>
+    All simulations were run with the GPU <code>ConvexPoly</code> solver <strong>BlazeDEM</strong> (by <strong>Nicolin Govender</strong> [1, 2]) using Hertz-Spring-Dashpot normal contact, Mindlin tangential contact, rolling resistance 0.005, &Delta;t = 4&times;10<sup>&minus;5</sup> s, particle density 1500 kg/m<sup>3</sup>, Young's modulus 10<sup>8</sup> Pa, Poisson's ratio 0.3, COR = 0.5, and sliding friction &mu; = 0.5. Particles were poured into a 1.0 &times; 1.0125 &times; 0.2 m box (A<sub>XZ</sub> = 0.2 m<sup>2</sup>, thickness W = 200 mm) with uniform size scaling in [75%, 100%] of MaxDiameter. Simulations stopped automatically once settled (AvgVel &le; 0.001 m/s). Cumulative packing &phi;(Y) = &Sigma;V<sub>i</sub> / (A<sub>XZ</sub>Y) was computed from VTU centroids and volumes, skipping the bottom 3 layers and trimming the uneven top surface.
+  </p>
+
+  <h2>2. Shape Screening &amp; High-Count Verification</h2>
+  <div class="fig">
+    <svg viewBox="0 0 720 265" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family:Segoe UI,Arial,sans-serif;">
+      <text x="10" y="16" font-size="12" font-weight="600" fill="#0f172a">Figure 1. Random-pour packing fraction (&phi;_plateau) by particle shape</text>
+      <!-- Grid lines -->
+      <g stroke="#e2e8f0" stroke-width="1">
+        <line x1="175" y1="28" x2="175" y2="238"/>
+        <line x1="295" y1="28" x2="295" y2="238"/>
+        <line x1="415" y1="28" x2="415" y2="238"/>
+        <line x1="535" y1="28" x2="535" y2="238"/>
+        <line x1="655" y1="28" x2="655" y2="238"/>
+      </g>
+      <!-- X axis labels: 0.50 to 0.66 (range 0.16 over 480px => 3000 px per 1.0) -->
+      <g font-size="10" fill="#64748b" text-anchor="middle">
+        <text x="175" y="254">0.50</text>
+        <text x="295" y="254">0.54</text>
+        <text x="415" y="254">0.58</text>
+        <text x="535" y="254">0.62</text>
+        <text x="655" y="254">0.66</text>
+      </g>
+      <!-- Bars: x_end = 175 + (val - 0.50)*3000 -->
+      <!-- 1. Oblate 0.60 (45k): 0.6327 -> w=398.1 -->
+      <text x="168" y="43" font-size="10.5" font-weight="700" fill="#1d4ed8" text-anchor="end">Oblate 1:1:0.60 (45k)</text>
+      <rect x="175" y="32" width="398.1" height="14" rx="2" fill="#2563eb"/>
+      <text x="579" y="43" font-size="10" font-weight="700" fill="#1d4ed8">0.6327</text>
+
+      <!-- 2. Oblate 0.65 (45k): 0.6311 -> w=393.3 -->
+      <text x="168" y="63" font-size="10" fill="#1e293b" text-anchor="end">Oblate 1:1:0.65 (45k)</text>
+      <rect x="175" y="52" width="393.3" height="14" rx="2" fill="#3b82f6"/>
+      <text x="574" y="63" font-size="10" fill="#1e293b">0.6311</text>
+
+      <!-- 3. Oblate 0.70 (45k): 0.6306 -> w=391.8 -->
+      <text x="168" y="83" font-size="10" fill="#1e293b" text-anchor="end">Oblate 1:1:0.70 (45k)</text>
+      <rect x="175" y="72" width="391.8" height="14" rx="2" fill="#60a5fa"/>
+      <text x="572" y="83" font-size="10" fill="#1e293b">0.6306</text>
+
+      <!-- 4. Triaxial (45k): 0.6304 -> w=391.2 -->
+      <text x="168" y="103" font-size="10" fill="#1e293b" text-anchor="end">Triaxial 1:0.85:0.60 (45k)</text>
+      <rect x="175" y="92" width="391.2" height="14" rx="2" fill="#60a5fa"/>
+      <text x="572" y="103" font-size="10" fill="#1e293b">0.6304</text>
+
+      <!-- 5. Sphere ref (56k): 0.6283 -> w=384.9 -->
+      <text x="168" y="123" font-size="10" fill="#475569" text-anchor="end">Sphere SimStep_P2 (56k)</text>
+      <rect x="175" y="112" width="384.9" height="14" rx="2" fill="#94a3b8"/>
+      <text x="565" y="123" font-size="10" fill="#475569">0.6283</text>
+
+      <!-- Divider -->
+      <line x1="10" y1="133" x2="700" y2="133" stroke="#cbd5e1" stroke-dasharray="3,3"/>
+
+      <!-- 15k screening -->
+      <text x="168" y="149" font-size="10" fill="#334155" text-anchor="end">Oblate 1:1:0.70 (15k)</text>
+      <rect x="175" y="138" width="317.4" height="13" rx="2" fill="#0ea5e9"/>
+      <text x="498" y="149" font-size="10" fill="#334155">0.6058</text>
+
+      <text x="168" y="167" font-size="10" fill="#334155" text-anchor="end">Icosahedron (15k)</text>
+      <rect x="175" y="156" width="252.3" height="13" rx="2" fill="#64748b"/>
+      <text x="433" y="167" font-size="10" fill="#334155">0.5841</text>
+
+      <text x="168" y="185" font-size="10" fill="#334155" text-anchor="end">Octahedron / Cube (15k)</text>
+      <rect x="175" y="174" width="246.9" height="13" rx="2" fill="#64748b"/>
+      <text x="427" y="185" font-size="10" fill="#334155">0.5823</text>
+
+      <text x="168" y="203" font-size="10" fill="#334155" text-anchor="end">Sphere / Dodecahedron (15k)</text>
+      <rect x="175" y="192" width="232.5" height="13" rx="2" fill="#94a3b8"/>
+      <text x="413" y="203" font-size="10" fill="#334155">0.5775</text>
+
+      <text x="168" y="221" font-size="10" font-weight="600" fill="#b91c1c" text-anchor="end">Tetrahedron (15k)</text>
+      <rect x="175" y="210" width="143.7" height="13" rx="2" fill="#ef4444"/>
+      <text x="324" y="221" font-size="10" font-weight="600" fill="#b91c1c">0.5479</text>
+    </svg>
+    <div class="fig-cap">Top: high-count verification (45,000–56,389 particles). Bottom: 15,000-particle shape screening. Under &mu; = 0.5 friction, sharp polyhedra jam into loose arches while smooth oblate ellipsoids pack densest.</div>
+  </div>
+
+  <h2>3. Size Sweep in the 200 mm Cavity &amp; Final Candidate (d<sub>eq</sub> = 19 mm)</h2>
+  <div class="fig">
+    <svg viewBox="0 0 720 230" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family:Segoe UI,Arial,sans-serif;">
+      <text x="10" y="16" font-size="12" font-weight="600" fill="#0f172a">Figure 2. Packing fraction (&phi;_plateau) vs. plastic usage (L/m&sup3; at t = 0.5 mm) across granule sizes</text>
+      <!-- Plot area: x from 65 to 645 (width 580: d_eq 10 to 75 -> 65 + (d-10)*8.923), y from 35 to 195 (height 160) -->
+      <!-- Optimal zone d_eq = 18..20 mm -->
+      <rect x="136.4" y="35" width="17.8" height="160" fill="#dcfce7" opacity="0.85"/>
+      <line x1="145.3" y1="35" x2="145.3" y2="195" stroke="#16a34a" stroke-width="1.5" stroke-dasharray="4,3"/>
+      <text x="149" y="48" font-size="9.5" font-weight="700" fill="#15803d">Selected: 19 mm</text>
+
+      <!-- Grid -->
+      <g stroke="#e2e8f0" stroke-width="1">
+        <line x1="65" y1="35" x2="645" y2="35"/>
+        <line x1="65" y1="75" x2="645" y2="75"/>
+        <line x1="65" y1="115" x2="645" y2="115"/>
+        <line x1="65" y1="155" x2="645" y2="155"/>
+        <line x1="65" y1="195" x2="645" y2="195"/>
+      </g>
+      <!-- Left Y axis: phi 0.50 to 0.66 (0.04 per 40px -> y = 195 - (phi - 0.50)*1000) -->
+      <g font-size="9.5" fill="#2563eb" text-anchor="end">
+        <text x="58" y="38">0.66</text>
+        <text x="58" y="78">0.62</text>
+        <text x="58" y="118">0.58</text>
+        <text x="58" y="158">0.54</text>
+        <text x="58" y="198">0.50</text>
+      </g>
+      <text x="16" y="115" font-size="10" font-weight="600" fill="#2563eb" transform="rotate(-90 16 115)" text-anchor="middle">&phi;_plateau</text>
+
+      <!-- Right Y axis: Plastic L/m3 0 to 240 (60 per 40px -> y = 195 - L*(160/240)) -->
+      <g font-size="9.5" fill="#d97706" text-anchor="start">
+        <text x="652" y="38">240</text>
+        <text x="652" y="78">180</text>
+        <text x="652" y="118">120</text>
+        <text x="652" y="158">60</text>
+        <text x="652" y="198">0</text>
+      </g>
+      <text x="698" y="115" font-size="10" font-weight="600" fill="#d97706" transform="rotate(-90 698 115)" text-anchor="middle">Plastic (L/m&sup3;)</text>
+
+      <!-- X axis: d_eq 10, 20, 30, 40, 50, 60, 70 -->
+      <g font-size="9.5" fill="#475569" text-anchor="middle">
+        <text x="65" y="210">10</text>
+        <text x="154.2" y="210">20</text>
+        <text x="243.5" y="210">30</text>
+        <text x="332.7" y="210">40</text>
+        <text x="421.9" y="210">50</text>
+        <text x="511.2" y="210">60</text>
+        <text x="600.4" y="210">70</text>
+        <text x="355" y="224" font-size="10" font-weight="600">Equivalent granule diameter d_eq (mm) in 200 mm wall</text>
+      </g>
+
+      <!-- Data points:
+        12.90 -> x=90.9,  phi=0.6327 -> y=62.3,  L=206.8 -> yL=57.1
+        25.76 -> x=205.6, phi=0.6095 -> y=85.5,  L=100.1 -> yL=128.3
+        36.15 -> x=298.3, phi=0.5906 -> y=104.4, L=68.9  -> yL=149.1
+        51.79 -> x=437.9, phi=0.5730 -> y=122.0, L=46.4  -> yL=164.1
+        69.44 -> x=595.4, phi=0.5102 -> y=184.8, L=32.4  -> yL=173.4
+      -->
+      <polyline fill="none" stroke="#2563eb" stroke-width="2.2" points="90.9,62.3 205.6,85.5 298.3,104.4 437.9,122.0 595.4,184.8"/>
+      <polyline fill="none" stroke="#d97706" stroke-width="2.0" stroke-dasharray="5,3" points="90.9,57.1 205.6,128.3 298.3,149.1 437.9,164.1 595.4,173.4"/>
+
+      <g fill="#2563eb">
+        <circle cx="90.9" cy="62.3" r="4"/>
+        <circle cx="205.6" cy="85.5" r="4"/>
+        <circle cx="298.3" cy="104.4" r="4"/>
+        <circle cx="437.9" cy="122.0" r="4"/>
+        <circle cx="595.4" cy="184.8" r="4"/>
+      </g>
+      <g fill="#d97706">
+        <rect x="87.9" y="54.1" width="6" height="6"/>
+        <rect x="202.6" y="125.3" width="6" height="6"/>
+        <rect x="295.3" y="146.1" width="6" height="6"/>
+        <rect x="434.9" y="161.1" width="6" height="6"/>
+        <rect x="592.4" y="170.4" width="6" height="6"/>
+      </g>
+    </svg>
+    <div class="fig-cap">Solid blue: packing fraction &phi;<sub>plateau</sub> drops sharply below ~7–8 granules across the 200 mm cavity. Dashed orange: polymer shell volume per m&sup3; of wall (t = 0.5 mm). Selecting d<sub>eq</sub> = 19 mm balances both while suppressing pore-scale convection.</div>
+  </div>
+
+  <div class="box-spec">
+    <strong>Final Recommended Granule (<code>models/optimal_oblate_060_19mm.stl</code>):</strong>
+    <div style="display:flex; align-items:center; gap:18px; margin-top:6px;">
+      <svg viewBox="0 0 240 105" width="210" height="92" xmlns="http://www.w3.org/2000/svg">
+        <!-- Top view -->
+        <circle cx="52" cy="52" r="36" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="1.8"/>
+        <line x1="16" y1="52" x2="88" y2="52" stroke="#1e293b" stroke-width="1" stroke-dasharray="2,2"/>
+        <text x="52" y="11" font-size="9.5" text-anchor="middle" fill="#0f172a">Top: D = 22.58 mm</text>
+        <!-- Side view -->
+        <ellipse cx="172" cy="52" rx="36" ry="21.6" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="1.8"/>
+        <line x1="172" y1="30.4" x2="172" y2="73.6" stroke="#1e293b" stroke-width="1" stroke-dasharray="2,2"/>
+        <text x="172" y="11" font-size="9.5" text-anchor="middle" fill="#0f172a">Side: H = 13.55 mm</text>
+        <text x="172" y="94" font-size="9" text-anchor="middle" fill="#334155">Ratio 1 : 1 : 0.60</text>
+      </svg>
+      <div style="font-size:9.3pt;">
+        <ul style="margin:0 0 0 14px;">
+          <li><strong>Shape:</strong> Oblate ellipsoid (1 : 1 : 0.60), 2,208-triangle watertight STL</li>
+          <li><strong>Dimensions:</strong> D<sub>xy</sub> = 22.58 mm, H<sub>z</sub> = 13.55 mm, d<sub>eq</sub> = <strong>19.00 mm</strong> (W/d<sub>eq</sub> = 10.5)</li>
+          <li><strong>Metrics:</strong> V = 3.591 cm&sup3;, S = 11.924 cm&sup2;, S/V = 332.0 m<sup>&minus;1</sup> (~49% less plastic than 12.9 mm)</li>
+          <li><strong>Thermal rationale:</strong> Small pores suppress natural convection (Ra &prop; d<sub>pore</sub><sup>3</sup>) while retaining &phi; &approx; 0.62</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <h2>4. Summary Table &amp; References</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Case</th>
+        <th class="num">d<sub>eq</sub> (mm)</th>
+        <th class="num">W / d<sub>eq</sub></th>
+        <th class="num">&phi;<sub>plateau</sub></th>
+        <th class="num">&phi;<sub>max</sub></th>
+        <th class="num">S/V (m<sup>&minus;1</sup>)</th>
+        <th class="num">Plastic (L/m&sup3;, t=0.5 mm)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="highlight"><td>cand_oblate_060_45k (1:1:0.60)</td><td class="num">12.90</td><td class="num">15.5</td><td class="num">0.6327</td><td class="num">0.6389</td><td class="num">653.6</td><td class="num">206.8</td></tr>
+      <tr><td>size_060_s200 (1:1:0.60)</td><td class="num">25.76</td><td class="num">7.8</td><td class="num">0.6095</td><td class="num">0.6173</td><td class="num">328.5</td><td class="num">100.1</td></tr>
+      <tr><td>size_060_s280 (1:1:0.60)</td><td class="num">36.15</td><td class="num">5.5</td><td class="num">0.5906</td><td class="num">0.6134</td><td class="num">233.2</td><td class="num">68.9</td></tr>
+      <tr><td>size_060_s400 (1:1:0.60)</td><td class="num">51.79</td><td class="num">3.9</td><td class="num">0.5730</td><td class="num">0.5992</td><td class="num">161.8</td><td class="num">46.4</td></tr>
+      <tr><td>size_060_s550 (1:1:0.60)</td><td class="num">69.44</td><td class="num">2.9</td><td class="num">0.5102</td><td class="num">0.5646</td><td class="num">126.9</td><td class="num">32.4</td></tr>
+    </tbody>
+  </table>
+
+  <div class="refs">
+    <strong>References:</strong>
+    <ol>
+      <li>Govender, N., Wilke, D. N., &amp; Kok, S. (2016). Blaze-DEMGPU: Modular high performance DEM framework for the GPU architecture. <em>SoftwareX</em>, 5, 62–66. https://doi.org/10.1016/j.softx.2016.04.004</li>
+      <li>Govender, N. BlazeDEM GPU Discrete Element Method Solver (2025 V11).</li>
+      <li>Donev, A., et al. (2004). Improving the Density of Jammed Disordered Packings Using Ellipsoids. <em>Science</em>, 303(5660), 990–993.</li>
+    </ol>
+  </div>
+</body>
+</html>

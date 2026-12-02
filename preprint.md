@@ -2,10 +2,11 @@
 
 **Author:** Artem Mouraviev  
 **Date:** December 2, 2026  
+**Repository:** https://github.com/ilinic/InsulationGranules  
 
 ## Abstract
 
-Loose-fill hollow plastic granules are a promising recyclable thermal insulation material for wall cavities, where thermal performance and material cost depend on a trade-off between outer packing fraction ($\phi$) and shell surface-to-volume ratio ($S/V$). Using GPU-accelerated Discrete Element Method (BlazeDEM) simulations of gravitational pouring into a $1.0 \times 1.0125 \times 0.2\text{ m}$ wall cavity ($F_{\text{fric}} = 0.5$, $\text{COR} = 0.5$), we evaluated 13 convex candidate shapes—including Platonic solids (tetrahedron, cube, octahedron, dodecahedron, icosahedron), spheres, and oblate/prolate/triaxial ellipsoids—followed by a high-count ($45{,}000$ particles) refinement and a particle-size sweep ($d_{\text{eq}} \approx 12.9\text{–}69.4\text{ mm}$). Contrary to intuition from frictionless or vibrated packings, regular tetrahedra yielded the lowest random-pour packing fraction ($\phi_{\text{plateau}} = 0.5479$) due to edge/vertex jamming under realistic plastic friction. Smooth oblate ellipsoids with axis ratio $1 : 1 : 0.60$ achieved the highest packing fraction ($\phi_{\text{plateau}} = 0.6327$, $\phi_{\text{max}} = 0.6389$ at $45{,}000$ particles, outperforming the $56{,}389$-sphere reference $\phi_{\text{plateau}} = 0.6283$) while also offering a lower surface-to-volume ratio ($S/V = 653.6\text{ m}^{-1}$ vs. $776.4\text{ m}^{-1}$ for the smaller reference sphere). A size sweep in the $200\text{ mm}$ cavity shows that packing fraction remains high ($\phi_{\text{plateau}} = 0.6095$) down to $d_{\text{eq}} = 25.8\text{ mm}$ ($\sim 7.8$ granules across the $200\text{ mm}$ wall thickness) while halving plastic shell consumption compared to $12.9\text{ mm}$ granules, before wall effects cause a steep drop below $5$–$6$ granules across the cavity ($\phi_{\text{plateau}} = 0.5102$ at $d_{\text{eq}} = 69.4\text{ mm}$).
+Loose-fill hollow plastic granules are a promising recyclable thermal insulation material for wall cavities, where thermal performance and material cost depend on a trade-off between outer packing fraction ($\phi$) and shell surface-to-volume ratio ($S/V$). Using GPU-accelerated Discrete Element Method simulations (**BlazeDEM**, developed by **Nicolin Govender**) of gravitational pouring into a $1.0 \times 1.0125 \times 0.2\text{ m}$ wall cavity ($\mu = 0.5$, $\text{COR} = 0.5$), we evaluated 13 convex candidate shapes—including Platonic solids (tetrahedron, cube, octahedron, dodecahedron, icosahedron), spheres, and oblate/prolate/triaxial ellipsoids—followed by a high-count ($45{,}000$ particles) refinement and a particle-size sweep ($d_{\text{eq}} \approx 12.9\text{–}69.4\text{ mm}$). Contrary to intuition from frictionless or vibrated packings, regular tetrahedra yielded the lowest random-pour packing fraction ($\phi_{\text{plateau}} = 0.5479$) due to edge/vertex jamming under realistic plastic friction. Smooth oblate ellipsoids with axis ratio $1 : 1 : 0.60$ achieved the highest packing fraction ($\phi_{\text{plateau}} = 0.6327$, $\phi_{\text{max}} = 0.6389$ at $45{,}000$ particles, outperforming the $56{,}389$-sphere reference $\phi_{\text{plateau}} = 0.6283$) while also offering a lower surface-to-volume ratio ($S/V = 653.6\text{ m}^{-1}$ vs. $776.4\text{ m}^{-1}$ for the smaller reference sphere). A size sweep in the $200\text{ mm}$ cavity shows that packing fraction remains high ($\phi_{\text{plateau}} = 0.6095$) down to $d_{\text{eq}} = 25.8\text{ mm}$ ($\sim 7.8$ granules across the $200\text{ mm}$ wall thickness) before wall effects cause a steep drop ($\phi_{\text{plateau}} = 0.5102$ at $d_{\text{eq}} = 69.4\text{ mm}$). Balancing packing density, polymer consumption, and pore-scale natural convection suppression, we select an **oblate ellipsoid ($1 : 1 : 0.60$) with $d_{\text{eq}} = 19.0\text{ mm}$** ($D_{xy} = 22.58\text{ mm}$, $H_z = 13.55\text{ mm}$) as the final recommended granule geometry.
 
 ---
 
@@ -19,7 +20,7 @@ where $\phi$ is the outer packing fraction of the granules and $S/V$ is the surf
 
 ## 2. Simulation Setup & Methodology
 
-- **Solver:** BlazeDEM (GPU `ConvexPoly` solver, Hertz-Spring-Dashpot normal contact, Mindlin tangential contact, rolling velocity resistance, $\Delta t = 4\times 10^{-5}\text{ s}$).
+- **Solver:** **BlazeDEM** GPU `ConvexPoly` solver (by **Nicolin Govender** [1, 2]), Hertz-Spring-Dashpot normal contact, Mindlin tangential contact, rolling velocity resistance, $\Delta t = 4\times 10^{-5}\text{ s}$.
 - **Material (`Plastic` / `RockWall`):** Particle density $1500\text{ kg/m}^3$, Young's modulus $10^8\text{ Pa}$, Poisson's ratio $0.3$, restitution $\text{COR} = 0.5$, sliding friction $\mu = 0.5$, rolling resistance $0.005$.
 - **Container:** Rectangular cavity $X \in [-0.5, 0.5]\text{ m}$, $Y \in [0, 1.0125]\text{ m}$, $Z \in [-0.1, 0.1]\text{ m}$ (cross-sectional area $A_{XZ} = 0.2\text{ m}^2$, cavity thickness $W = 200\text{ mm}$).
 - **Polydispersity:** Particle size scaling uniformly distributed in $[75\%, 100\%]$ of `MaxDiameter`.
@@ -65,10 +66,22 @@ Under realistic gravitational pouring with friction ($\mu = 0.5$), sharp-edged p
 | `size_060_s400` | 51.79 | 3.9 | 0.5730 | 0.5992 | 161.8 | 46.4 L/m³ |
 | `size_060_s550` | 69.44 | 2.9 | 0.5102 | 0.5646 | 126.9 | 32.4 L/m³ |
 
-Increasing $d_{\text{eq}}$ from $12.9\text{ mm}$ to $25.8\text{ mm}$ reduces packing fraction by only $3.7\%$ ($0.6327 \to 0.6095$) while cutting plastic shell material consumption by more than half ($206.8 \to 100.1\text{ L/m}^3$ at $t = 0.5\text{ mm}$). Below $W/d_{\text{eq}} \approx 5\text{–}6$, cavity wall effects rapidly degrade packing density down to $0.5102$.
+### 3.4. Final Recommended Candidate (`d_eq = 19.0 mm`, `Oblate 1:1:0.60`)
+
+While $d_{\text{eq}} = 25.8\text{ mm}$ halves plastic consumption relative to $12.9\text{ mm}$, larger interstitial pores increase the risk of pore-scale natural convection (Rayleigh number $Ra \propto d_{\text{pore}}^3$). Choosing **$d_{\text{eq}} = 19.0\text{ mm}$** (between $18$ and $20\text{ mm}$, giving $W / d_{\text{eq}} = 10.5$ granules across the $200\text{ mm}$ wall) keeps pores small to suppress convection while retaining high packing density ($\phi \approx 0.62$, interpolated) and low polymer consumption:
+
+- **Geometry:** Smooth oblate ellipsoid, axis ratio **$1 : 1 : 0.60$** (`models/optimal_oblate_060_19mm.stl`)
+- **Outer dimensions:** Major diameter $D_{xy} = \mathbf{22.58\text{ mm}}$, thickness $H_z = \mathbf{13.55\text{ mm}}$
+- **Volume & Surface:** $V = 3.591\text{ cm}^3$, $S = 11.924\text{ cm}^2$, $S/V = 332.0\text{ m}^{-1}$ (cutting plastic usage by $\sim 49\%$ vs. $12.9\text{ mm}$ granules at equal shell thickness)
 
 ## 4. Conclusions & Limitations
 
 1. **Optimal Shape:** An oblate ellipsoid with axis ratio **$1 : 1 : 0.60$** provides the highest random-pour packing density ($\phi_{\text{plateau}} = 0.6327$, $\phi_{\text{max}} = 0.6389$) among tested convex geometries.
-2. **Practical Size for 200 mm Cavities:** Equivalent diameters in the **$20\text{–}26\text{ mm}$** range ($8\text{–}10$ granules across the cavity width) balance high packing density ($\sim 0.61\text{–}0.62$) with substantially reduced plastic consumption, while avoiding severe wall-effect voids.
-3. **Limitations:** Single-seed runs per geometry/size; no mechanical vibration/compaction was applied; thermal conductivity (conduction, radiation, and pore-scale natural convection) was not directly simulated and remains future work.
+2. **Optimal Practical Size:** $d_{\text{eq}} = \mathbf{19.0\text{ mm}}$ ($D_{xy} = 22.58\text{ mm}$, $H_z = 13.55\text{ mm}$) balances high packing density, low polymer consumption, and small pore size for $200\text{ mm}$ wall cavities.
+3. **Limitations:** Single-seed runs per geometry/size; no mechanical vibration/compaction was applied; coupled thermal conductivity (conduction, radiation, and pore-scale natural convection) was not directly simulated and remains future work.
+
+## References
+
+1. Govender, N., Wilke, D. N., & Kok, S. (2016). Blaze-DEMGPU: Modular high performance DEM framework for the GPU architecture. *SoftwareX*, 5, 62–66. https://doi.org/10.1016/j.softx.2016.04.004
+2. Govender, N. BlazeDEM GPU Discrete Element Method Solver (2025 V11).
+3. Donev, A., et al. (2004). Improving the Density of Jammed Disordered Packings Using Ellipsoids. *Science*, 303(5660), 990–993.
