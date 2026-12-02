@@ -83,5 +83,5 @@ While $d_{\text{eq}} = 25.8\text{ mm}$ halves plastic consumption relative to $1
 ## References
 
 1. Govender, N., Wilke, D. N., & Kok, S. (2016). Blaze-DEMGPU: Modular high performance DEM framework for the GPU architecture. *SoftwareX*, 5, 62–66. https://doi.org/10.1016/j.softx.2016.04.004
-2. Govender, N. BlazeDEM GPU Discrete Element Method Solver (2025 V11).
+2. Govender, N. BlazeDEM GPU Discrete Element Method Solver (2025 V11), https://blazecomputing.co.uk/.
 3. Donev, A., et al. (2004). Improving the Density of Jammed Disordered Packings Using Ellipsoids. *Science*, 303(5660), 990–993.
