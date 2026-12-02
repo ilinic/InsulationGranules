@@ -6,7 +6,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libopenmpi-dev openmpi-bin libgomp1 \
     libgl1 libglu1-mesa freeglut3 libxi6 libxmu6 \
     ca-certificates curl unzip bash gettext-base \
-    faketime python3 python3-numpy \
+    python3 python3-numpy \
   && rm -rf /var/lib/apt/lists/*
 
 # Install AWS CLI v2 (used for S3 / Cloudflare R2 access)

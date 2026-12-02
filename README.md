@@ -11,7 +11,7 @@ Open-source orchestration, geometry generation, and VTU packing-fraction analysi
 
 ## Repository Contents
 
-- `dockerfile` — CUDA 12.1 + `faketime` + `awscli` + `python3-numpy` container definition
+- `dockerfile` — CUDA 12.1 + `awscli` + `python3-numpy` container definition
 - `bin/cloud_run_many.sh`, `bin/cloud_run_one.sh` — RunPod multi-case runner with early-stop settling watchdog and lightweight R2 upload
 - `bin/compute_packing.py` — Pure Python + NumPy VTU parser and cumulative $\phi(Y)$ analyzer
 - `scripts/generate_candidates.py`, `scripts/generate_size_sweep.py` — Watertight convex STL candidate & size-sweep generators

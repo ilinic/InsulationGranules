@@ -73,7 +73,7 @@ EARLY_STOP_FLAG="${LOCAL_RESULTS_DIR}/.early_stopped"
 rm -f "${EARLY_STOP_FLAG}"
 
 START_TS=$(date +%s)
-faketime "2025-11-01 12:00:00" ./Solver/BlazeDEM > "${LOG_FILE}" 2>&1 &
+./Solver/BlazeDEM > "${LOG_FILE}" 2>&1 &
 SOLVER_PID=$!
 
 # Background watchdog for early-stop once settled
