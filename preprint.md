@@ -1,6 +1,6 @@
 # Shape and Size Optimization of Loose-Fill Hollow Plastic Insulation Granules via GPU Discrete Element Method
 
-**Author:** Artem Mouraviev  
+**Author:** Artem Muravev  
 **Date:** December 2, 2026  
 **Repository:** https://github.com/ilinic/InsulationGranules  
 
