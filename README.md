@@ -2,7 +2,7 @@
 
 **Portfolio & Research Project** | **Preprint:** [preprint.pdf](preprint.pdf) | **3D Model:** [optimal_oblate_060_19mm.stl](models/optimal_oblate_060_19mm.stl) | **Agent Guide:** [AGENTS.md](AGENTS.md)
 
-This project investigates the optimal geometry and size of **hollow recycled-plastic granules** poured into a `200 mm` building wall cavity (`1.0 × 1.0125 × 0.2 m`) to maximize loose-fill packing density ($\phi$) while minimizing polymer shell consumption ($S/V$) and pore-scale air convection.
+This project investigates the optimal geometry and size of **hollow plastic granules made from recycled plastic**, poured into a `200 mm` building wall cavity (`1.0 × 1.0125 × 0.2 m`) to maximize loose-fill packing density ($\phi$) while minimizing polymer shell consumption ($S/V$) and pore-scale air convection.
 
 Simulations were performed using the GPU-accelerated Discrete Element Method solver **BlazeDEM** (developed by **Dr. Nicolin Govender**, [blazecomputing.co.uk](https://blazecomputing.co.uk/)).
 
